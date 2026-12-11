@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<!-- Hindex Wrapped V4.0 -->
+<!-- Hindex Wrapped V4.0.2 | archive freshness and annual totals hotfix -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -63,7 +63,7 @@ window.addEventListener('keydown',e=>{if(nav.hidden||e.altKey||e.ctrlKey||e.meta
 let touch=null;story.addEventListener('touchstart',e=>{touch=e.target.closest('button,a,summary,details')?null:[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});story.addEventListener('touchend',e=>{if(!touch)return;const x=e.changedTouches[0].clientX-touch[0],y=e.changedTouches[0].clientY-touch[1];touch=null;if(Math.abs(x)>75&&Math.abs(x)>Math.abs(y)*1.5)showSlide(activeSlide+(x<0?1:-1),true)},{passive:true});
 function render(year){const s=current=analyze(archive,year,data);document.title=`Hindex · ${year} Wrapped`;$('footer').textContent=document.title;$('footer').hidden=false;$('edition').textContent=`${year} / Wrapped`;status.hidden=true;story.hidden=false;nav.hidden=true;slideCount=0;const live=year===today.year?'Year to date':'Year in review';const cutoff=year===today.year?`Through ${today.day} ${fullMonths[today.month-1]} ${today.year} (Melbourne).`:'Full calendar year.';
 if(!s.rows.length){story.innerHTML=`<section class="panel pink cover"><div class="mast">Hindex / Dance archive</div><div class="cover-main"><div class="cover-year">${year}</div><h1>No covers yet.</h1><p class="sub">There are no dated covers in the archive for this year.</p></div><div class="bottomline"><p class="small">${esc(cutoff)}</p><a class="button primary" href="${esc(liveBase)}">Back to Hindex</a></div></section>`;return}
-const count=s.rows.length,a=s.artists[0],r=s.roles[0],repeat=s.songs.filter(x=>x.count>1),peak=s.peakMonths.join(' / ');const prior=archive.filter(d=>d._date.year===year-1);const comparable=d=>year!==today.year||!!d._date.month&&(d._date.month<today.month||(d._date.month===today.month&&d._date.day>0&&d._date.day<=today.day));const prevCount=prior.filter(comparable).length,nowCount=s.rows.filter(comparable).length,delta=nowCount-prevCount,max=Math.max(nowCount,prevCount,1);const comparison=prior.length&& (year!==today.year||prior.some(comparable))?`<div class="compare"><p class="eyebrow">Compared with ${year-1}</p><strong>${delta>0?'+':''}${fmt(delta)}</strong><p class="small">${delta>0?'More covers':delta<0?'Fewer covers':'Same number of covers'} · ${year===today.year?'Matching date range':'Full years'}</p>${[[year-1,prevCount],[year,nowCount]].map(([y,n])=>`<div class="compare-row"><span>${y}</span><div class="track"><i style="width:${n/max*100}%"></i></div><span>${fmt(n)}</span></div>`).join('')}${year===today.year?'<p class="footnote">Records without enough date detail to establish the cutoff are excluded from this comparison.</p>':''}</div>`:'';
+const count=s.rows.length,a=s.artists[0],r=s.roles[0],repeat=s.songs.filter(x=>x.count>1),peak=s.peakMonths.join(' / ');const prior=archive.filter(d=>d._date.year===year-1);const prevCount=prior.length,nowCount=count,delta=nowCount-prevCount,max=Math.max(nowCount,prevCount,1);const comparison=prior.length?`<div class="compare"><p class="eyebrow">Compared with ${year-1}</p><strong>${delta>0?'+':''}${fmt(delta)}</strong><p class="small">${delta>0?'More covers':delta<0?'Fewer covers':'Same number of covers'} · ${year===today.year?'Year to date vs. full prior year':'Full years'}</p>${[[year-1,prevCount],[year,nowCount]].map(([y,n])=>`<div class="compare-row"><span>${y}</span><div class="track"><i style="width:${n/max*100}%"></i></div><span>${fmt(n)}</span></div>`).join('')}${year===today.year?'<p class="footnote">Current year to date compared with the entire previous calendar year.</p>':''}</div>`:'';
 const oldGroups=new Set(archive.filter(d=>d._date.year<year).map(d=>d.groupId).filter(Boolean));const newGroups=s.groups.filter(g=>!oldGroups.has(g.key)).sort((a,b)=>a.rows[0]._date.key-b.rows[0]._date.key||a.name.localeCompare(b.name));const groupCoverage=new Map();for(const d of s.rows){const g=data.groups?.[d.groupId],p=data.people?.[d.rolePersonId||d.personId];if(g?.membershipComplete&&p&&clean(d.roleName)!=='backup'){if(!groupCoverage.has(g.id))groupCoverage.set(g.id,new Set());groupCoverage.get(g.id).add(p.id)}}const lineups=Object.values(data.groups||{}).filter(g=>g.membershipComplete&&new Set(g.memberIds||[]).size>1&&groupCoverage.has(g.id)).map(g=>{const ids=[...new Set(g.memberIds)],n=ids.filter(id=>groupCoverage.get(g.id).has(id)).length;return {name:g.name,n,total:ids.length}}).filter(g=>g.n>0).sort((a,b)=>b.n/b.total-a.n/a.total||b.n-a.n||a.name.localeCompare(b.name));
 const sections=[];const addSlide=(name,theme,html,extra='')=>sections.push([name,panel(sections.length+1,theme,html,extra)]);
 addSlide('Opening','pink',`<div class="mast"><span>Hindex / Dance archive</span><span>${live}</span></div><div class="cover-main"><div class="cover-year">${year}</div><h1>Dance<br>Wrapped.</h1><p class="sub">The songs. The stages. The roles. All yours.</p></div><div class="bottomline"><span>Hillary’s year in K-pop</span><button class="button primary" id="begin">Start the story →</button></div>`,'cover');
@@ -84,10 +84,61 @@ if($('month-detail')){story.querySelectorAll('[data-month]').forEach(b=>b.onclic
 
 function copyLink(){const u=new URL('wrapped/',liveBase);u.searchParams.set('year',current.year);u.hash='';const message=$('action-status');if(navigator.clipboard?.writeText){navigator.clipboard.writeText(u.href).then(()=>message.textContent='Link copied! ♡').catch(()=>window.prompt('Copy this link:',u.href))}else window.prompt('Copy this link:',u.href)}
 function requestedYear(){const x=new URLSearchParams(location.search).get('year');return x&&/^\d{4}$/.test(x)&&+x>=1900&&+x<=today.year?+x:today.year}
-function selectYear(y){render(y);window.scrollTo(0,0)}
+function selectYear(y){render(y);showAudit(y);window.scrollTo(0,0)}
 window.addEventListener('popstate',()=>{if(data)selectYear(requestedYear())});
-function loadScript(name){return new Promise((resolve,reject)=>{const script=document.createElement('script');const timer=setTimeout(()=>{script.remove();reject(new Error('Timed out loading '+name))},15000);script.onload=()=>{clearTimeout(timer);resolve()};script.onerror=()=>{clearTimeout(timer);reject(new Error('Could not load '+name))};script.src=base+'data/'+name+'.js';document.head.append(script)})}
-async function start(){try{for(const name of ['groups','artists','dances'])await loadScript(name);data=window.HID_DATA;if(typeof data?.loadDanceData!=='function')throw new Error('Dance adapter unavailable');const rows=await Promise.race([data.loadDanceData(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Dance source timed out')),30000))]);if(!Array.isArray(rows))throw new Error('Unexpected archive data');const seen=new Set();archive=[];for(const [i,d] of rows.entries()){const date=parseDate(d.performanceDate);if(!date){skipped++;continue}if(!occurred(date)){planned++;continue}const id=d.videoId?'video:'+d.videoId:d.id?'id:'+d.id:'row:'+i;if(seen.has(id))continue;seen.add(id);archive.push({...d,_date:date,_order:i})}archive.sort((a,b)=>a._date.key-b._date.key||a._order-b._order);selectYear(requestedYear())}catch(e){console.error(e);status.innerHTML='<p>Could not load the dance archive.</p><p class="small">Check your connection and try again. No statistics have been estimated.</p><button class="button primary" id="retry">Try again</button>';$('retry').addEventListener('click',()=>location.reload())}}
+function loadScript(name){return new Promise((resolve,reject)=>{const script=document.createElement('script');const timer=setTimeout(()=>{script.remove();reject(new Error('Timed out loading '+name))},15000);script.onload=()=>{clearTimeout(timer);resolve()};script.onerror=()=>{clearTimeout(timer);reject(new Error('Could not load '+name))};const url=new URL('data/'+name+'.js',base);url.searchParams.set('_hid',String(loadStamp));script.src=url.href;document.head.append(script)})}
+const loadStamp=Date.now();
+const debugMode=new URLSearchParams(location.search).get('debug')==='1';
+let audit=[];
+async function loadFreshDances(){
+  if(!data?.DANCE_SOURCE_URL||typeof data.normalizeDanceList!=='function')throw new Error('Dance adapter unavailable');
+  const url=new URL(data.DANCE_SOURCE_URL);
+  url.searchParams.set('_hid',String(Date.now()));
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),30000);
+  try{
+    const response=await fetch(url.href,{cache:'no-store',signal:controller.signal});
+    if(!response.ok)throw new Error('Dance source HTTP '+response.status);
+    const raw=await response.json();
+    if(!Array.isArray(raw))throw new Error('Unexpected archive data');
+    return data.normalizeDanceList(raw);
+  }finally{clearTimeout(timer)}
+}
+function prepareArchive(rows){
+  const seen=new Set();archive=[];audit=[];skipped=0;planned=0;
+  for(const [i,d] of rows.entries()){
+    const date=parseDate(d.performanceDate);
+    let reason='Included';
+    if(!date){skipped++;reason='Invalid or missing performanceDate'}
+    else if(!occurred(date)){planned++;reason='Future performanceDate'}
+    else{
+      const videoId=pretty(d.videoId),id=videoId?'video:'+videoId:d.id?'id:'+d.id:'row:'+i;
+      if(seen.has(id))reason='Duplicate video / record ID';
+      else{seen.add(id);archive.push({...d,_date:date,_order:i})}
+    }
+    if(debugMode)audit.push({song:pretty(d.songTitle),artist:pretty(d.sourceArtistName),date:pretty(d.performanceDate),videoId:pretty(d.videoId),year:date?.year??null,reason});
+  }
+  archive.sort((a,b)=>a._date.key-b._date.key||a._order-b._order);
+}
+function showAudit(year){
+  if(!debugMode)return;
+  document.getElementById('archive-debug')?.remove();
+  const panel=document.createElement('details');panel.id='archive-debug';panel.open=true;
+  panel.style.cssText='max-width:1050px;margin:16px auto;padding:16px;border:1px solid #bfa9b8;border-radius:12px;background:#fff5f2;overflow-wrap:anywhere';
+  const summary=document.createElement('summary');summary.textContent='Archive diagnostics · V4.0.2';panel.append(summary);
+  const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font:12px/1.6 monospace;max-height:480px;overflow:auto';
+  const selected=audit.filter(x=>x.reason==='Included'&&x.year===year),excluded=audit.filter(x=>x.reason!=='Included');
+  pre.textContent=[`Fetched: ${audit.length} | Included in ${year}: ${selected.length} | Other years: ${archive.length-selected.length} | Excluded: ${excluded.length}`,`Loaded: ${new Date().toISOString()} | Melbourne cutoff: ${today.year}-${today.month}-${today.day}`,'','ALL SOURCE RECORDS',...audit.map(x=>`${x.reason==='Included'&&x.year!==year?'Other year ('+x.year+')':x.reason} | ${x.date||'(no date)'} | ${x.artist} | ${x.song} | ${x.videoId||'(no video ID)'}`)].join('\n');
+  panel.append(pre);story.before(panel);
+}
+async function start(){try{
+  for(const name of ['groups','artists','dances'])await loadScript(name);
+  data=window.HID_DATA;
+  const rows=await loadFreshDances();
+  if(!Array.isArray(rows))throw new Error('Unexpected normalized archive');
+  prepareArchive(rows);selectYear(requestedYear());
+}catch(e){console.error(e);status.hidden=false;status.innerHTML='<p>Could not load the dance archive.</p><p class="small">Check your connection and try again. No statistics have been estimated.</p><button class="button primary" id="retry">Try again</button>';$('retry').addEventListener('click',()=>location.reload())}}
+
 start();
 </script>
 </body>
